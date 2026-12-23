@@ -1,6 +1,8 @@
 package dev.anvilcraft.thermaltest;
 
 import dev.anvilcraft.lib.v2.registrum.Registrum;
+import dev.anvilcraft.thermal.Heat;
+import dev.anvilcraft.thermal.HeatOutput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -80,12 +82,13 @@ final class ThermalGameTests {
         BlockPos magma = collector.north(2);
         test.setBlock(collector, AnvilThermalTest.COLLECTOR.get());
         test.setBlock(magma, Blocks.MAGMA_BLOCK);
-        test.runAfterDelay(45, () -> {
-            test.assertBlockPresent(Blocks.NETHERRACK, magma);
-            MachineEntity machine = test.getBlockEntity(collector, MachineEntity.class);
-            test.assertTrue(machine.output().power() == 2, "集热器没有读到岩浆热能");
-            test.succeed();
-        });
+        MachineEntity machine = test.getBlockEntity(collector, MachineEntity.class);
+        // 转化与世界时钟对齐。岩浆块在变成下界岩的这一轮仍有输出，下一轮才会空载。
+        test.startSequence()
+            .thenWaitUntil(() -> test.assertBlockPresent(Blocks.NETHERRACK, magma))
+            .thenExecute(() -> test.assertTrue(machine.output().power() == 2, "转化当轮未采集到岩浆块的热能"))
+            .thenExecuteAfter(Heat.PERIOD, () -> test.assertTrue(machine.output().equals(HeatOutput.IDLE), "热源耗尽后集热器未空载"))
+            .thenSucceed();
     }
 
     public static void collectorOverlapBlocksBoth(GameTestHelper test) {
@@ -115,5 +118,3 @@ final class ThermalGameTests {
         test.succeed();
     }
 }
-
-
