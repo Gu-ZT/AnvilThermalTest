@@ -1,0 +1,2 @@
+base.archivesName = 'anvil-thermal'
+java.withSourcesJar()
