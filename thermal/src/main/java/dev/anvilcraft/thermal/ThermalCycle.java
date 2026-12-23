@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 /// 在该维度刻末调用 [#finish(ServerLevel)]。队列只保留本轮输入，不需要持久化或扫描区块。
 public final class ThermalCycle {
     private final ThermalRules rules;
-    private final HeatingBatch heating = new HeatingBatch();
+    private final HeatingBatch heating;
     private final Map<BlockPos, CollectorArea> collectors = new LinkedHashMap<>();
 
     /// 为一个维度创建队列。建议用非持久化的世界附件管理生命周期。
@@ -21,6 +21,7 @@ public final class ThermalCycle {
     /// @param rules 已注册好材料和热源的规则表
     public ThermalCycle(ThermalRules rules) {
         this.rules = rules;
+        this.heating = new HeatingBatch(rules.registry());
     }
 
     /// 判断当前是否为结算刻。世界冻结时停止结算，单步推进按实际模拟刻计算。
@@ -41,7 +42,7 @@ public final class ThermalCycle {
     /// 提交生产者对单个目标的贡献。一个生产者可以影响多个坐标，每个坐标可以有不同的衰减。
     ///
     /// @param target 加热目标坐标
-    /// @param curve 同类生产者共享的曲线实例
+    /// @param curve 同类生产者共享的曲线实例，必须与规则表使用同一张温阶表
     /// @param strength 贡献的非负强度
     /// @param loss 查表后衰减的非负等级数
     public void emit(BlockPos target, HeatCurve curve, int strength, int loss) {

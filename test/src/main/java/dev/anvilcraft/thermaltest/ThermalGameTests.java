@@ -29,6 +29,7 @@ final class ThermalGameTests {
         Map<String, Consumer<GameTestHelper>> cases = Map.of(
             "heater_promotes_and_cools", ThermalGameTests::heaterPromotesAndCools,
             "heliostat_promotes_by_strength", ThermalGameTests::heliostatPromotesByStrength,
+            "custom_tier_heats_and_cools", ThermalGameTests::customTierHeatsAndCools,
             "collector_consumes_sources", ThermalGameTests::collectorConsumesSources,
             "collector_overlap_blocks_both", ThermalGameTests::collectorOverlapBlocksBoth,
             "hot_metal_saves_duration", ThermalGameTests::hotMetalSavesDuration
@@ -75,6 +76,31 @@ final class ThermalGameTests {
             test.assertBlockPresent(AnvilThermalTest.GLOWING_TUNGSTEN.get(), target);
             test.succeed();
         });
+    }
+
+    public static void customTierHeatsAndCools(GameTestHelper test) {
+        BlockPos heliostat = new BlockPos(4, 1, 4);
+        BlockPos focus = heliostat.above(3);
+        BlockPos edge = focus.below(2);
+        test.setBlock(heliostat, AnvilThermalTest.HELIOSTAT.get());
+        test.setBlock(focus, AnvilThermalTest.TUNGSTEN.get());
+        test.setBlock(edge, AnvilThermalTest.TUNGSTEN.get());
+        MachineEntity machine = test.getBlockEntity(heliostat, MachineEntity.class);
+        for (int step = 0; step < 5; step++) {
+            machine.nextMode();
+        }
+        test.startSequence()
+            .thenWaitUntil(() -> test.assertBlockPresent(AnvilThermalTest.BLUE_HOT_TUNGSTEN.get(), focus))
+            .thenExecute(() -> {
+                test.assertBlockPresent(AnvilThermalTest.INCANDESCENT_TUNGSTEN.get(), edge);
+                var rules = AnvilThermalTest.RULES.get();
+                Heat reading = rules.read(test.getLevel(), test.absolutePos(focus)).orElseThrow();
+                test.assertTrue(reading.tier() == AnvilThermalTest.BLUE_HOT, "未读到测试模组注册的蓝热温阶");
+                test.assertTrue(rules.power(test.getBlockState(focus)) == 1024, "蓝热钨块集热功率错误");
+                test.destroyBlock(heliostat);
+            })
+            .thenWaitUntil(() -> test.assertBlockPresent(AnvilThermalTest.INCANDESCENT_TUNGSTEN.get(), focus))
+            .thenSucceed();
     }
 
     public static void collectorConsumesSources(GameTestHelper test) {

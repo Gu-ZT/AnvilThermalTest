@@ -1,10 +1,9 @@
 package dev.anvilcraft.thermaltest;
 
 import dev.anvilcraft.lib.v2.network.util.BoolAndInt;
-import dev.anvilcraft.lib.v2.registrum.util.entry.ItemEntry;
 import dev.anvilcraft.thermal.Heat;
 import dev.anvilcraft.thermal.HeatOutput;
-import dev.anvilcraft.thermal.HeatTier;
+import dev.anvilcraft.thermal.HeatTiers;
 import dev.anvilcraft.thermal.ThermalRules;
 import dev.anvilcraft.thermaltest.network.ProbePacket;
 import net.minecraft.core.BlockPos;
@@ -37,9 +36,11 @@ final class ThermalProbe extends Item {
             }
             BlockState before = level.getBlockState(pos);
             if (before.is(AnvilThermalTest.EMBER) || before.is(AnvilThermalTest.OVERHEATED_EMBER)) {
-                rules.pulse(level, pos, new Heat(HeatTier.OVERHEATED, 400));
+                rules.pulse(level, pos, new Heat(HeatTiers.OVERHEATED, 400));
+            } else if (before.is(AnvilThermalTest.INCANDESCENT_TUNGSTEN) || before.is(AnvilThermalTest.BLUE_HOT_TUNGSTEN)) {
+                rules.pulse(level, pos, new Heat(AnvilThermalTest.BLUE_HOT, 400));
             } else {
-                rules.pulse(level, pos, new Heat(HeatTier.REDHOT, 200));
+                rules.pulse(level, pos, new Heat(HeatTiers.REDHOT, 200));
             }
         }
         Heat heat = rules.read(level, pos).orElse(Heat.NONE);

@@ -11,8 +11,8 @@ public record Heat(HeatTier tier, int ticks) {
     public static final int PERIOD = 20;
     /// 单个温度等级最多储存 20 分钟。
     public static final int MAX_TICKS = 1200 * PERIOD;
-    /// 普通状态，也用作没有热源的输入。
-    public static final Heat NONE = new Heat(HeatTier.NORMAL, 0);
+    /// 默认注册表中的普通状态，也用作没有热源的输入。
+    public static final Heat NONE = HeatTiers.REGISTRY.none();
 
     /// 限制时间上限，避免多个热源叠加后溢出。
     ///
@@ -29,8 +29,11 @@ public record Heat(HeatTier tier, int ticks) {
 
     /// 合并同一次结算、同一目标上的两份输入。结果与热源遍历顺序无关。
     ///
+    /// 两份热量必须来自同一温阶注册表，以免不同注册表的排序规则混合。
+    ///
     /// @param other 另一份输入
     /// @return 最高等级和饱和累加后的时间
+    /// @throws IllegalArgumentException 两份热量来自不同注册表时抛出
     public Heat merge(Heat other) {
         HeatTier strongest = this.tier;
         if (other.tier.compareTo(strongest) > 0) {

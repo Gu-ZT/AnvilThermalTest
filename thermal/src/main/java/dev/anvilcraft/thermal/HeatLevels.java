@@ -10,18 +10,20 @@ import java.util.TreeMap;
 ///
 /// @param <T> 形态的表示类型，方块接入时使用 `Block`
 public final class HeatLevels<T> {
+    private final Heat none;
     private final NavigableMap<HeatTier, T> forms;
     private final Map<T, HeatTier> tiers = new HashMap<>();
 
     /// 建立双向索引，保证每个形态只能反查出一个温度等级。
     ///
     /// @param forms 至少包含普通和一个高温形态的映射
-    /// @throws IllegalArgumentException 缺少普通形态、高温形态或形态重复时抛出
+    /// @throws IllegalArgumentException 缺少普通形态、高温形态、形态重复或混用多张温阶表时抛出
     public HeatLevels(Map<HeatTier, T> forms) {
         this.forms = new TreeMap<>(Map.copyOf(forms));
-        if (!this.forms.containsKey(HeatTier.NORMAL) || this.forms.size() < 2) {
+        if (this.forms.size() < 2 || !this.forms.firstKey().isNormal()) {
             throw new IllegalArgumentException("材料必须包含普通形态和至少一个高温形态");
         }
+        this.none = this.forms.firstKey().registry().none();
         this.forms.forEach((tier, form) -> {
             if (this.tiers.put(form, tier) != null) {
                 throw new IllegalArgumentException("同一形态对应多个温度等级: " + form);
@@ -78,8 +80,8 @@ public final class HeatLevels<T> {
         if (!this.forms.containsKey(current.tier())) {
             throw new IllegalArgumentException("当前等级不属于此材料: " + current.tier());
         }
-        return input.ticks() > 0 && input.tier() != HeatTier.NORMAL
-            && input.tier().compareTo(current.tier()) >= 0 && this.forms.containsKey(input.tier());
+        return input.tier().compareTo(current.tier()) >= 0 && !input.tier().isNormal()
+            && input.ticks() > 0 && this.forms.containsKey(input.tier());
     }
 
     private Heat heated(Heat current, Heat input) {
@@ -93,21 +95,21 @@ public final class HeatLevels<T> {
     /// 耗尽时只回退一个已登记的等级，仍为热态时获得十秒余热。
     ///
     /// @param current 周期开始时的读数
-    /// @param input 同一目标的合并输入，无热源时传 [Heat#NONE]
+    /// @param input 同一目标的合并输入，无热源时传对应注册表的 [HeatTierRegistry#none()]
     /// @return 本轮结束时的读数
     public Heat advance(Heat current, Heat input) {
         if (this.accepts(current, input)) {
             return this.heated(current, input);
         }
-        if (current.tier() == HeatTier.NORMAL) {
-            return Heat.NONE;
+        if (current.tier().isNormal()) {
+            return this.none;
         }
         if (current.ticks() > Heat.PERIOD) {
             return new Heat(current.tier(), current.ticks() - Heat.PERIOD);
         }
         HeatTier lower = this.forms.lowerKey(current.tier());
-        if (lower == HeatTier.NORMAL) {
-            return Heat.NONE;
+        if (lower.isNormal()) {
+            return this.none;
         }
         return new Heat(lower, 10 * Heat.PERIOD);
     }

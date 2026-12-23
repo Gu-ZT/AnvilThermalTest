@@ -10,3 +10,4 @@ give @s anvilthermaltest:heater 4
 give @s anvilthermaltest:heliostat 8
 give @s anvilthermaltest:heat_collector 4
 give @s anvilthermaltest:thermal_probe 1
+give @s anvilthermaltest:blue_hot_tungsten_block 4

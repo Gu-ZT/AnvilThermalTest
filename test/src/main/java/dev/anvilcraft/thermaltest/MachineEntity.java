@@ -1,7 +1,6 @@
 package dev.anvilcraft.thermaltest;
 
 import dev.anvilcraft.thermal.HeatOutput;
-import dev.anvilcraft.thermal.HeatTier;
 import dev.anvilcraft.thermal.ThermalCycle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,9 +16,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 /// 定日镜模拟器把不同数量的镜子集中在同一焦点，便于在小场地中观察强度阈值和垂直衰减。
 final class MachineEntity extends BlockEntity {
     static final int CAPACITY = 8192;
-    private static final int[] MIRRORS = {4, 12, 32, 64, 0};
+    // 保留已有存档中第 4 号档位的停机含义，新增的蓝热档位追加到末尾。
+    private static final int[] MIRRORS = {4, 12, 32, 64, 0, 128};
     private int mode;
-    private int outputTicks;
     private HeatOutput output = HeatOutput.IDLE;
 
     MachineEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -100,6 +99,3 @@ final class MachineEntity extends BlockEntity {
         this.mode = Math.clamp(input.getIntOr("mode", 0), 0, MIRRORS.length - 1);
     }
 }
-
-
-

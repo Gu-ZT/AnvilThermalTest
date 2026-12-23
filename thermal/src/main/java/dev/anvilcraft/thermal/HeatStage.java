@@ -8,8 +8,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /// 在注册时绑定材料与温度，结算时无需遍历所有材料的全部形态。
 record HeatStage(HeatLevels<Block> levels, HeatTier tier) {
     Heat read(ServerLevel level, BlockPos pos) {
-        if (this.tier == HeatTier.NORMAL) {
-            return Heat.NONE;
+        if (this.tier.isNormal()) {
+            return this.tier.registry().none();
         }
         return new Heat(this.tier, storage(level, pos).remainingTicks());
     }
@@ -17,14 +17,14 @@ record HeatStage(HeatLevels<Block> levels, HeatTier tier) {
     void write(ServerLevel level, BlockPos pos, Heat next) {
         if (this.tier != next.tier()) {
             BlockState replacement = this.levels.form(next.tier()).orElseThrow().defaultBlockState();
-            if (next.tier() == HeatTier.NORMAL) {
+            if (next.tier().isNormal()) {
                 replacement = storage(level, pos).cooledState(replacement);
             }
             if (!level.setBlockAndUpdate(pos, replacement) || !level.getBlockState(pos).is(replacement.getBlock())) {
                 return;
             }
         }
-        if (next.tier() != HeatTier.NORMAL) {
+        if (!next.tier().isNormal()) {
             storage(level, pos).setRemainingTicks(next.ticks());
         }
     }

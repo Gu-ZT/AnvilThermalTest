@@ -5,6 +5,7 @@
   "block.anvilthermaltest.redhot_tungsten_block": "红热钨块",
   "block.anvilthermaltest.glowing_tungsten_block": "炽热钨块",
   "block.anvilthermaltest.incandescent_tungsten_block": "白炽钨块",
+  "block.anvilthermaltest.blue_hot_tungsten_block": "蓝热钨块",
   "block.anvilthermaltest.heated_netherite_block": "高温下界合金块",
   "block.anvilthermaltest.redhot_netherite_block": "红热下界合金块",
   "block.anvilthermaltest.glowing_netherite_block": "炽热下界合金块",
@@ -20,10 +21,11 @@
   "message.anvilthermaltest.output": "集热器输出：%s kW",
   "message.anvilthermaltest.blocked": "集热器范围与其他集热器相交",
   "message.anvilthermaltest.probe": "%s，剩余 %s 刻，红石信号 %s，集热功率 %s kW",
-  "tier.anvilthermaltest.normal": "普通",
-  "tier.anvilthermaltest.heated": "高温",
-  "tier.anvilthermaltest.redhot": "红热",
-  "tier.anvilthermaltest.glowing": "炽热",
-  "tier.anvilthermaltest.incandescent": "白炽",
-  "tier.anvilthermaltest.overheated": "超温"
+  "tier.anvilthermal.normal": "普通",
+  "tier.anvilthermal.heated": "高温",
+  "tier.anvilthermal.redhot": "红热",
+  "tier.anvilthermal.glowing": "炽热",
+  "tier.anvilthermal.incandescent": "白炽",
+  "tier.anvilthermaltest.blue_hot": "蓝热",
+  "tier.anvilthermal.overheated": "超温"
 }

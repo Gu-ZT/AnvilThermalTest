@@ -19,13 +19,29 @@ import java.util.function.Predicate;
 
 /// 由宿主填充的材料和集热规则表。注册完成后可以跨维度读取，表中不保存世界或方块实体。
 public final class ThermalRules {
+    private final HeatTierRegistry registry;
     private final Map<Identifier, HeatLevels<Block>> materials = new HashMap<>();
     private final Map<Block, HeatStage> stages = new HashMap<>();
     private final Map<Predicate<BlockState>, HeatStage> aliases = new LinkedHashMap<>();
     private final List<HeatSource> sources = new ArrayList<>();
 
-    /// 创建空规则表。所有具体方块应在注册完成后由宿主提供。
+    /// 使用默认温阶注册表创建空规则表。
     public ThermalRules() {
+        this(HeatTiers.REGISTRY);
+    }
+
+    /// 创建空规则表。所有具体方块应在注册完成后由宿主提供。
+    ///
+    /// @param registry 材料和热源使用的温阶注册表
+    public ThermalRules(HeatTierRegistry registry) {
+        this.registry = Objects.requireNonNull(registry);
+    }
+
+    /// 返回规则表使用的温阶注册表。
+    ///
+    /// @return 温阶注册表
+    public HeatTierRegistry registry() {
+        return this.registry;
     }
 
     /// 注册一种材料。热态方块必须提供实现 [HeatStorage] 的方块实体，普通形态可以使用原版方块。
@@ -40,10 +56,11 @@ public final class ThermalRules {
         }
         HeatLevels<Block> levels = new HeatLevels<>(forms);
         forms.forEach((tier, block) -> {
+            this.registry.check(tier);
             if (this.stages.containsKey(block)) {
                 throw new IllegalArgumentException("方块已登记到另一种材料: " + block);
             }
-            if (tier != HeatTier.NORMAL && !(block instanceof EntityBlock)) {
+            if (!tier.isNormal() && !(block instanceof EntityBlock)) {
                 throw new IllegalArgumentException("热态方块需要方块实体: " + block);
             }
         });
@@ -111,7 +128,7 @@ public final class ThermalRules {
         return null;
     }
 
-    /// 读取已加载位置的温度和时间。普通材料返回 [Heat#NONE]，未加载或非材料方块返回空值。
+    /// 读取已加载位置的温度和时间。普通材料返回该材料的无热量读数，未加载或非材料方块返回空值。
     ///
     /// @param level 目标维度
     /// @param pos 方块坐标

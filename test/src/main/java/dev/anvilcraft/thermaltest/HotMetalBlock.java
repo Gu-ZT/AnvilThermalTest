@@ -21,10 +21,12 @@ import org.jspecify.annotations.Nullable;
 
 final class HotMetalBlock extends Block implements EntityBlock {
     private final HeatTier tier;
+    private final int damage;
 
-    HotMetalBlock(Properties properties, HeatTier tier) {
-        super(properties.strength(1).lightLevel(_ -> Math.min(15, tier.ordinal() * 4)));
+    HotMetalBlock(Properties properties, HeatTier tier, HotMetalProperties heat) {
+        super(properties.strength(1).lightLevel(_ -> heat.light()));
         this.tier = tier;
+        this.damage = heat.damage();
     }
 
     HeatTier tier() {
@@ -83,20 +85,9 @@ final class HotMetalBlock extends Block implements EntityBlock {
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (level instanceof ServerLevel && entity instanceof LivingEntity && !entity.isSteppingCarefully()) {
-            int damage = switch (this.tier) {
-                case REDHOT -> 1;
-                case GLOWING -> 2;
-                case INCANDESCENT -> 4;
-                case OVERHEATED -> 8;
-                default -> 0;
-            };
-            if (damage > 0) {
-                entity.hurt(level.damageSources().hotFloor(), damage);
-            }
+        if (this.damage > 0 && level instanceof ServerLevel server && entity instanceof LivingEntity && !entity.isSteppingCarefully()) {
+            entity.hurtServer(server, server.damageSources().hotFloor(), this.damage);
         }
         super.stepOn(level, pos, state, entity);
     }
 }
-
-

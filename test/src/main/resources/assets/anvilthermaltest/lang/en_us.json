@@ -5,6 +5,7 @@
   "block.anvilthermaltest.redhot_tungsten_block": "Redhot Tungsten Block",
   "block.anvilthermaltest.glowing_tungsten_block": "Glowing Tungsten Block",
   "block.anvilthermaltest.incandescent_tungsten_block": "Incandescent Tungsten Block",
+  "block.anvilthermaltest.blue_hot_tungsten_block": "Blue-Hot Tungsten Block",
   "block.anvilthermaltest.heated_netherite_block": "Heated Netherite Block",
   "block.anvilthermaltest.redhot_netherite_block": "Redhot Netherite Block",
   "block.anvilthermaltest.glowing_netherite_block": "Glowing Netherite Block",
@@ -20,10 +21,11 @@
   "message.anvilthermaltest.output": "Collector output: %s kW",
   "message.anvilthermaltest.blocked": "Collector range overlaps another collector",
   "message.anvilthermaltest.probe": "%s, %s ticks, redstone %s, collector power %s kW",
-  "tier.anvilthermaltest.normal": "Normal",
-  "tier.anvilthermaltest.heated": "Heated",
-  "tier.anvilthermaltest.redhot": "Redhot",
-  "tier.anvilthermaltest.glowing": "Glowing",
-  "tier.anvilthermaltest.incandescent": "Incandescent",
-  "tier.anvilthermaltest.overheated": "Overheated"
+  "tier.anvilthermal.normal": "Normal",
+  "tier.anvilthermal.heated": "Heated",
+  "tier.anvilthermal.redhot": "Redhot",
+  "tier.anvilthermal.glowing": "Glowing",
+  "tier.anvilthermal.incandescent": "Incandescent",
+  "tier.anvilthermaltest.blue_hot": "Blue Hot",
+  "tier.anvilthermal.overheated": "Overheated"
 }
