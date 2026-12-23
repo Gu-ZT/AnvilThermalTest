@@ -51,6 +51,18 @@ public final class ThermalRules {
         forms.forEach((tier, block) -> this.stages.put(block, new HeatStage(levels, tier)));
     }
 
+    /// 查询指定热态方块降一级后的标准形态。
+    ///
+    /// @param form 当前方块
+    /// @return 该材料登记的下一低温形态，未登记或已是普通形态时返回空值
+    public Optional<Block> previous(Block form) {
+        HeatStage stage = this.stages.get(form);
+        if (stage == null) {
+            return Optional.empty();
+        }
+        return stage.levels().previous(stage.tier()).flatMap(stage.levels()::form);
+    }
+
     /// 将标签或其他状态条件映射到已注册形态。精确方块匹配优先，多个条件命中时选最先注册的条件。
     ///
     /// @param matches 额外的匹配条件

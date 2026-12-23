@@ -1,0 +1,119 @@
+package dev.anvilcraft.thermaltest;
+
+import dev.anvilcraft.lib.v2.registrum.Registrum;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+import java.util.Map;
+import java.util.function.Consumer;
+
+/// 在真实服务端世界中验证热能方块、热源转化、集热互斥和实体存档。
+final class ThermalGameTests {
+    private ThermalGameTests() {
+    }
+
+    static void register(Registrum registrum, IEventBus bus) {
+        Map<String, Consumer<GameTestHelper>> cases = Map.of(
+            "heater_promotes_and_cools", ThermalGameTests::heaterPromotesAndCools,
+            "heliostat_promotes_by_strength", ThermalGameTests::heliostatPromotesByStrength,
+            "collector_consumes_sources", ThermalGameTests::collectorConsumesSources,
+            "collector_overlap_blocks_both", ThermalGameTests::collectorOverlapBlocksBoth,
+            "hot_metal_saves_duration", ThermalGameTests::hotMetalSavesDuration
+        );
+        cases.forEach((name, test) -> registrum.simple(name, Registries.TEST_FUNCTION, () -> test));
+        bus.addListener((RegisterGameTestsEvent event) -> {
+            var environment = event.registerEnvironment(AnvilThermalTest.id("thermal"));
+            var data = new TestData<>(environment, AnvilThermalTest.id("empty"), 180, 0, true);
+            cases.keySet().forEach(name -> {
+                Identifier id = AnvilThermalTest.id(name);
+                ResourceKey<Consumer<GameTestHelper>> function = ResourceKey.create(Registries.TEST_FUNCTION, id);
+                event.registerTest(id, new FunctionGameTestInstance(function, data));
+            });
+        });
+    }
+
+    public static void heaterPromotesAndCools(GameTestHelper test) {
+        BlockPos heater = new BlockPos(4, 2, 4);
+        BlockPos target = heater.above();
+        test.setBlock(heater, AnvilThermalTest.HEATER.get());
+        test.setBlock(target, AnvilThermalTest.TUNGSTEN.get());
+        test.runAfterDelay(25, () -> {
+            test.assertBlockPresent(AnvilThermalTest.HEATED_TUNGSTEN.get(), target);
+            test.assertTrue(test.getBlockEntity(target, HotMetalEntity.class).remainingTicks() > 0, "升温后没有储热时间");
+            BlockPos absoluteHeater = test.absolutePos(heater);
+            test.getLevel().setBlock(absoluteHeater,
+                test.getLevel().getBlockState(absoluteHeater).setValue(BlockStateProperties.LIT, false), 3);
+            test.runAfterDelay(25, () -> {
+                test.assertBlockPresent(AnvilThermalTest.TUNGSTEN.get(), target);
+                test.succeed();
+            });
+        });
+    }
+
+    public static void heliostatPromotesByStrength(GameTestHelper test) {
+        BlockPos heliostat = new BlockPos(4, 1, 4);
+        BlockPos target = heliostat.above(3);
+        test.setBlock(heliostat, AnvilThermalTest.HELIOSTAT.get());
+        test.setBlock(target, AnvilThermalTest.TUNGSTEN.get());
+        MachineEntity machine = test.getBlockEntity(heliostat, MachineEntity.class);
+        machine.nextMode();
+        machine.nextMode();
+        test.runAfterDelay(25, () -> {
+            test.assertBlockPresent(AnvilThermalTest.GLOWING_TUNGSTEN.get(), target);
+            test.succeed();
+        });
+    }
+
+    public static void collectorConsumesSources(GameTestHelper test) {
+        BlockPos collector = new BlockPos(4, 2, 4);
+        BlockPos magma = collector.north(2);
+        test.setBlock(collector, AnvilThermalTest.COLLECTOR.get());
+        test.setBlock(magma, Blocks.MAGMA_BLOCK);
+        test.runAfterDelay(45, () -> {
+            test.assertBlockPresent(Blocks.NETHERRACK, magma);
+            MachineEntity machine = test.getBlockEntity(collector, MachineEntity.class);
+            test.assertTrue(machine.output().power() == 2, "集热器没有读到岩浆热能");
+            test.succeed();
+        });
+    }
+
+    public static void collectorOverlapBlocksBoth(GameTestHelper test) {
+        BlockPos first = new BlockPos(4, 2, 4);
+        BlockPos second = first.east(4);
+        test.setBlock(first, AnvilThermalTest.COLLECTOR.get());
+        test.setBlock(second, AnvilThermalTest.COLLECTOR.get());
+        test.runAfterDelay(25, () -> {
+            test.assertTrue(test.getBlockEntity(first, MachineEntity.class).output().blocked(), "第一个重叠集热器未停机");
+            test.assertTrue(test.getBlockEntity(second, MachineEntity.class).output().blocked(), "第二个重叠集热器未停机");
+            test.succeed();
+        });
+    }
+
+    public static void hotMetalSavesDuration(GameTestHelper test) {
+        BlockPos target = new BlockPos(4, 2, 4);
+        test.setBlock(target, AnvilThermalTest.HEATED_TUNGSTEN.get());
+        HotMetalEntity metal = test.getBlockEntity(target, HotMetalEntity.class);
+        metal.setRemainingTicks(777);
+        var registries = test.getLevel().registryAccess();
+        var tag = metal.saveWithoutMetadata(registries);
+        test.destroyBlock(target);
+        test.setBlock(target, AnvilThermalTest.HEATED_TUNGSTEN.get());
+        HotMetalEntity restored = test.getBlockEntity(target, HotMetalEntity.class);
+        restored.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag));
+        test.assertTrue(restored.remainingTicks() == 777, "热能实体的持续时间未恢复");
+        test.succeed();
+    }
+}
+
+
