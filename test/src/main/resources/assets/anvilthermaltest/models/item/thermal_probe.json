@@ -1,1 +1,3 @@
-{"model":{"type":"minecraft:model","model":"minecraft:item/spyglass"}}
+{
+  "parent": "minecraft:item/spyglass"
+}

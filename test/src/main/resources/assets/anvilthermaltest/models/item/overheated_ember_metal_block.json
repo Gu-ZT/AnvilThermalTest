@@ -1,1 +1,3 @@
-{"model":{"type":"minecraft:model","model":"anvilthermaltest:block/overheated_ember_metal_block"}}
+{
+  "parent": "anvilthermaltest:block/overheated_ember_metal_block"
+}

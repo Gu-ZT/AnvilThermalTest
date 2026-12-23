@@ -1,1 +1,3 @@
-{"model":{"type":"minecraft:model","model":"anvilthermaltest:block/incandescent_tungsten_block"}}
+{
+  "parent": "anvilthermaltest:block/incandescent_tungsten_block"
+}

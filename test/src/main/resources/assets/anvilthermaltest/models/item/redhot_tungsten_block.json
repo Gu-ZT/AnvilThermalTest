@@ -1,1 +1,3 @@
-{"model":{"type":"minecraft:model","model":"anvilthermaltest:block/redhot_tungsten_block"}}
+{
+  "parent": "anvilthermaltest:block/redhot_tungsten_block"
+}

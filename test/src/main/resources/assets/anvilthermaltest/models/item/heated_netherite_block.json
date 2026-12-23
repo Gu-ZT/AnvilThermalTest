@@ -1,1 +1,3 @@
-{"model":{"type":"minecraft:model","model":"anvilthermaltest:block/heated_netherite_block"}}
+{
+  "parent": "anvilthermaltest:block/heated_netherite_block"
+}
