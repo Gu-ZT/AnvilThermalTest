@@ -1,5 +1,11 @@
 base.archivesName = 'anvil-thermal-test'
 
+sourceSets {
+    clientTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
 dependencies {
     implementation project(':thermal')
     ['codec', 'util', 'registrum', 'network', 'rpc'].each { module ->
@@ -15,11 +21,25 @@ neoForge {
             sourceSet sourceSets.main
             sourceSet project(':thermal').sourceSets.main
         }
+        thermaldebug {
+            modSourceSets.addAll(neoForge.mods.anvilthermaltest.modSourceSets)
+            sourceSet sourceSets.clientTest
+        }
     }
     runs {
+        configureEach {
+            loadedMods = [neoForge.mods.anvilthermaltest]
+        }
         client {
             client()
             gameDirectory = file('run-26.4.1')
+        }
+        clientTest {
+            client()
+            disableIdeRun()
+            loadedMods = [neoForge.mods.thermaldebug]
+            gameDirectory = layout.buildDirectory.dir('client-test')
+            programArguments.addAll '--width', '960', '--height', '540'
         }
         data {
             clientData()
@@ -35,6 +55,8 @@ neoForge {
         }
     }
 }
+
+apply from: 'client-test.gradle'
 
 jar { from project(':thermal').sourceSets.main.output }
 processResources {

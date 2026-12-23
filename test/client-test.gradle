@@ -1,0 +1,124 @@
+import com.sun.jdi.Bootstrap
+import com.sun.jdi.ClassType
+import com.sun.jdi.ThreadReference
+import com.sun.jdi.VMDisconnectedException
+import com.sun.jdi.VirtualMachine
+import com.sun.jdi.event.BreakpointEvent
+import com.sun.jdi.event.ClassPrepareEvent
+import com.sun.jdi.event.VMDeathEvent
+import com.sun.jdi.event.VMDisconnectEvent
+import com.sun.jdi.request.EventRequest
+
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+
+// 只在测试 JVM 中设置断点。将真实回调参数交给下一次客户端 tick，不在暂停的线程里调用游戏方法。
+static void debugClient(VirtualMachine vm) {
+    def methods = [
+        'dev.anvilcraft.thermaltest.ThermalClientTest': 'passed',
+        'dev.anvilcraft.thermaltest.network.ProbePacket': 'handleOnClient',
+        'dev.anvilcraft.thermaltest.MachineReadout': 'display'
+    ]
+    def requests = vm.eventRequestManager()
+    methods.keySet().each { name ->
+        def prepare = requests.createClassPrepareRequest()
+        prepare.addClassFilter(name)
+        prepare.enable()
+    }
+    ClassType driver
+    ThreadReference clientThread
+    while (true) {
+        def events = vm.eventQueue().remove(120_000L)
+        if (events == null) {
+            throw new GradleException('等待客户端调试断点超时')
+        }
+        try {
+            for (def event : events) {
+                if (event instanceof ClassPrepareEvent) {
+                    def type = event.referenceType()
+                    def method = methods[type.name()]
+                    def breakpoint = requests.createBreakpointRequest(type.methodsByName(method).first().location())
+                    breakpoint.setSuspendPolicy(EventRequest.SUSPEND_EVENT_THREAD)
+                    breakpoint.enable()
+                    if (method == 'passed') {
+                        driver = type
+                        driver.setValue(driver.fieldByName('connected'), vm.mirrorOf(true))
+                    }
+                } else if (event instanceof BreakpointEvent) {
+                    if (clientThread == null) {
+                        clientThread = event.thread()
+                    } else if (event.thread() != clientThread) {
+                        throw new GradleException('探针、RPC 回调和客户端 tick 未在同一线程执行')
+                    }
+                    if (event.location().method().name() == 'passed') {
+                        return
+                    }
+                    captureReadout(driver, event)
+                } else if (event instanceof VMDeathEvent || event instanceof VMDisconnectEvent) {
+                    throw new GradleException('客户端在全部断言通过之前退出，请查看 test/build/client-test/logs/latest.log')
+                }
+            }
+        } finally {
+            events.resume()
+        }
+    }
+}
+
+static void captureReadout(ClassType driver, BreakpointEvent event) {
+    def frame = event.thread().frame(0)
+    switch (event.location().method().name()) {
+        case 'handleOnClient':
+            driver.setValue(driver.fieldByName('probe'), frame.thisObject())
+            break
+        case 'display':
+            def args = frame.getArgumentValues()
+            driver.setValue(driver.fieldByName('rpcValue'), args[1])
+            driver.setValue(driver.fieldByName('rpcKey'), args[0])
+            break
+    }
+}
+
+tasks.named('runClientTest') {
+    timeout = Duration.ofMinutes(4)
+    def session
+    doFirst {
+        def options = gameDirectory.get().file('options.txt').asFile
+        options.parentFile.mkdirs()
+        options.setText('''onboardAccessibility:false
+pauseOnLostFocus:false
+renderDistance:4
+simulationDistance:5
+maxFps:60
+soundCategory_master:0.0
+tutorialStep:none
+''', 'UTF-8')
+        // 由 Gradle 监听本机临时端口，启动的 JVM 主动回连。连接建立后立即关闭监听器。
+        def connector = Bootstrap.virtualMachineManager().listeningConnectors().find { it.transport().name() == 'dt_socket' }
+        def arguments = connector.defaultArguments()
+        arguments.localAddress.setValue('127.0.0.1')
+        arguments.timeout.setValue('30000')
+        def address = connector.startListening(arguments)
+        jvmArgs "-agentlib:jdwp=transport=dt_socket,server=n,suspend=y,address=${address}"
+        session = CompletableFuture.runAsync {
+            VirtualMachine vm
+            try {
+                vm = connector.accept(arguments)
+            } finally {
+                connector.stopListening(arguments)
+            }
+            try {
+                debugClient(vm)
+            } finally {
+                try {
+                    vm.dispose()
+                } catch (VMDisconnectedException ignored) {
+                    // 客户端提前退出时保留原始错误。
+                }
+            }
+        }
+    }
+    doLast {
+        session.get(10, TimeUnit.SECONDS)
+    }
+}

@@ -30,7 +30,20 @@ rules.registerMaterial(Identifier.fromNamespaceAndPath("example", "metal"), Map.
 - `./gradlew.bat build --offline`：编译两个模块并运行单元测试。
 - `./gradlew.bat :test:runData --offline`：验证 NeoForge 数据生成和 Registrum 注册。
 - `./gradlew.bat :test:runGameTestServer --offline`：运行热能方块、热源转化、集热器互斥和存档恢复测试。
+- `./gradlew.bat :test:runClientTest --offline`：以 JVM 调试模式启动真实客户端，自动执行命令、验证热能和通信，然后退出。
 - `./gradlew.bat :test:runClient`：启动 `test/run-26.4.1/` 客户端实验环境。
+
+### 调试客户端回归测试
+
+在有图形环境的机器上运行 `:test:runClientTest`。任务已启用 JDWP，不要再传 `--debug-jvm`。Gradle 的 JDI 调试器只在 `127.0.0.1` 上监听临时端口，客户端 JVM 回连后立即关闭监听。每次运行都在 `test/build/client-test/` 下新建独立的创造模式超平坦世界，不读取普通客户端存档。测试代码位于 [clientTest 源码集](test/src/clientTest/java/dev/anvilcraft/thermaltest)，不加入普通客户端、GameTest 或发布包。
+
+- 测试玩家执行 `/function anvilthermaltest:demo`（内部调用 `kit`），确认物品和方块已同步，再通过游戏交互接口使用探针、空手调节定日镜。
+- [调试脚本](test/client-test.gradle) 在 `ProbePacket.handleOnClient` 和 `MachineReadout.display` 设置断点。测试对照交互当刻的服务端方块实体，检查客户端收到的蓝热温阶、剩余时间、功率 `1024 kW` 以及 RPC 参数 `mirrors=128`，并确认两个回调都在客户端线程执行。
+- 测试检查加热器升温、定日镜焦点蓝热和两格外白炽、停机后自然降温，以及岩浆块转化当轮输出 `2 kW`、下一轮空载和两个集热器重叠停机。
+
+成功时日志包含 `THERMAL_CLIENT_TEST_PASS`。若断言失败、超时或客户端提前退出，任务失败；查看 `test/build/client-test/logs/latest.log` 中的 `[ThermalTest]` 记录定位步骤。调试脚本以本次运行的完成断点为准，不从旧日志判断成功。
+
+### 手动实验
 
 进入客户端后，在创造模式执行 `/function anvilthermaltest:kit` 领取实验物品，执行 `/function anvilthermaltest:demo` 生成小型实验场。热能探针右击读取温度、剩余时间、比较器信号和集热器功率；创造模式潜行右击可以直接向目标方块施加热脉冲。
 
