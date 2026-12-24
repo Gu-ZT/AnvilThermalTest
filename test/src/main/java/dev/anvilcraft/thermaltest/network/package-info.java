@@ -1,3 +1,4 @@
+/// 热学测试模组的探针网络协议定义。
 @Network
 @NullMarked
 package dev.anvilcraft.thermaltest.network;

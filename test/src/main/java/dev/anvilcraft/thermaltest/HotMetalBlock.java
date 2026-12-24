@@ -24,7 +24,7 @@ final class HotMetalBlock extends Block implements EntityBlock {
     private final int damage;
 
     HotMetalBlock(Properties properties, HeatTier tier, HotMetalProperties heat) {
-        super(properties.strength(1).lightLevel(_ -> heat.light()));
+        super(properties.strength(1).lightLevel(state -> heat.light()));
         this.tier = tier;
         this.damage = heat.damage();
     }
@@ -54,7 +54,7 @@ final class HotMetalBlock extends Block implements EntityBlock {
         if (!(level instanceof ServerLevel server) || type != AnvilThermalTest.HOT_METAL.get()) {
             return null;
         }
-        return (_, pos, _, _) -> {
+        return (tickLevel, pos, blockState, entity) -> {
             if (ThermalCycle.due(server)) {
                 server.getData(AnvilThermalTest.CYCLE).track(pos);
             }

@@ -6,7 +6,7 @@ AnvilThermalTest 是面向 Minecraft `26.4.1` 的热能系统实验仓库。`the
 
 ## 注册新温阶
 
-`HeatTier` 是注册表分配的不可变对象，不再是枚举。内置温阶从 `HeatTiers.NORMAL` 到 `HeatTiers.OVERHEATED`，排序值从 `0` 到 `500`，相邻两级预留 `100` 的间距。扩展模组只需在双方初始化时注册自己的温阶，再将它用于材料和加热曲线，例如：
+`HeatTier` 是注册表分配的不可变对象。内置温阶从 `HeatTiers.NORMAL` 到 `HeatTiers.OVERHEATED`，排序值从 `0` 到 `500`，相邻两级预留 `100` 的间距。扩展模组只需在双方初始化时注册自己的温阶，再将它用于材料和加热曲线，例如：
 
 ```java
 HeatTier blueHot = HeatTiers.REGISTRY.register(Identifier.fromNamespaceAndPath("example", "blue_hot"), 450);
@@ -20,17 +20,17 @@ rules.registerMaterial(Identifier.fromNamespaceAndPath("example", "metal"), Map.
 
 - `450` 把新温阶插在白炽和超温之间。标识符和排序值在同一张表中均须唯一。所有扩展完成注册后，由宿主统一调用 `freeze()`；测试模组在 `FMLLoadCompleteEvent` 结束时冻结。
 - 曲线每衰减一级就向下移动一个已注册温阶，衰减到普通时不再提供热量。材料冷却只经过自己登记的形态，例如上面的金属从白炽直接回到普通。
-- `codec()` 和 `streamCodec()` 只写 `命名空间:路径`，不写排序值。客户端与服务端需要登记相同的定义，但注册顺序可以不同；未知标识符会解码失败。探针使用 `tier.<命名空间>.<路径>` 翻译键，找不到翻译时显示原标识符。探针协议已升级为 `2`，请同时更新两端。方块实体仍只保存剩余时间。
+- `codec()` 和 `streamCodec()` 只写 `命名空间:路径`，不写排序值。客户端与服务端需要登记相同的定义，但注册顺序可以不同；未知标识符会解码失败。探针使用 `tier.<命名空间>.<路径>` 翻译键，找不到翻译时显示原标识符。探针网络协议版本为 `2`。方块实体只保存剩余储热时间。
 - 如需独立温标，可创建 `new HeatTierRegistry(normalId)` 并传给 `new ThermalRules(registry)`，使用 `registry.none()` 表示无热量。不同表的温阶不能比较或混合结算。
 
 ## 构建与测试
 
 项目使用 JDK 25、Gradle Wrapper `9.7.1`、NeoForge `26.4.1.3-beta` 和 AnvilLib `2.0.1+snapshot.764`。在 Windows 中执行以下命令：
 
-- `./gradlew.bat build --offline`：编译两个模块并运行单元测试。
+- `./gradlew.bat build --offline`：编译两个模块并运行热能库的纯算法单元测试（包括集热器跨区段重叠检测、温阶状态机推进与多曲线衰减采样合并）。
 - `./gradlew.bat :test:runData --offline`：验证 NeoForge 数据生成和 Registrum 注册。
-- `./gradlew.bat :test:runGameTestServer --offline`：运行热能方块、热源转化、集热器互斥和存档恢复测试。
-- `./gradlew.bat :test:runClientTest --offline`：以 JVM 调试模式启动真实客户端，自动执行命令、验证热能和通信，然后退出。
+- `./gradlew.bat :test:runGameTestServer --offline`：运行热能方块、热源转化、集热器互斥和存档恢复的 GameTest。
+- `./gradlew.bat :test:runClientTest --offline`：以 JVM 调试模式启动真实客户端，自动执行命令、验证热能和网络通信，然后退出。
 - `./gradlew.bat :test:runClient`：启动 `test/run-26.4.1/` 客户端实验环境。
 
 ### 调试客户端回归测试
@@ -51,6 +51,6 @@ rules.registerMaterial(Identifier.fromNamespaceAndPath("example", "metal"), Map.
 
 ## 代码规范
 
-Java 源码遵循 AnvilCraft `26.1` 分支的 `style.xml`。热能库公开类型和公开方法使用 Markdown Javadoc；实现类型均放在独立源文件中，状态分支使用明确的条件和代码块，避免复杂三元表达式与位运算。
+Java 源码遵循 `Anvil-Dev/AnvilCraft` 根目录的 `style.xml`，详见 [AGENTS.md](AGENTS.md)。所有公开类型与非 `@Override` 公开方法使用 `///` Markdown Javadoc；实现类型放在独立源文件中，状态分支使用明确的条件和代码块，避免复杂三元表达式与位运算。
 
 原创代码与资源保留所有权利（ARR），详见 [LICENSE](LICENSE)。Gradle Wrapper、NeoForge、Minecraft 和 AnvilLib 等第三方软件沿用各自的许可证。

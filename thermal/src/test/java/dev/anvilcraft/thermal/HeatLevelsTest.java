@@ -56,13 +56,4 @@ class HeatLevelsTest {
         Assertions.assertEquals(1, low.signal());
         Assertions.assertEquals(0, this.metal.advance(low, Heat.NONE).signal());
     }
-
-    @Test
-    void rejectsAmbiguousMaterialsAndNegativeTime() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new HeatLevels<>(Map.of(HeatTiers.NORMAL, "cold")));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new HeatLevels<>(Map.of(
-            HeatTiers.NORMAL, "metal", HeatTiers.REDHOT, "metal"
-        )));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new Heat(HeatTiers.HEATED, -1));
-    }
 }

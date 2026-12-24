@@ -47,7 +47,7 @@ final class MachineBlock extends Block implements EntityBlock {
         if (!(level instanceof ServerLevel server) || type != AnvilThermalTest.MACHINE.get()) {
             return null;
         }
-        return (_, _, _, entity) -> {
+        return (tickLevel, pos, blockState, entity) -> {
             if (ThermalCycle.due(server) && entity instanceof MachineEntity machine) {
                 machine.submit(server.getData(AnvilThermalTest.CYCLE));
             }

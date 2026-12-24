@@ -41,7 +41,7 @@ record CollectorArea(BlockPos center, int radius, int capacity, Consumer<HeatOut
             SectionPos min = SectionPos.of(area.corner(-area.radius));
             SectionPos max = SectionPos.of(area.corner(area.radius));
             SectionPos.betweenClosedStream(min.x(), min.y(), min.z(), max.x(), max.y(), max.z()).forEach(section -> {
-                List<CollectorArea> neighbors = sections.computeIfAbsent(section, _ -> new ArrayList<>());
+                List<CollectorArea> neighbors = sections.computeIfAbsent(section, key -> new ArrayList<>());
                 for (CollectorArea other : neighbors) {
                     if (area.overlaps(other)) {
                         blocked.add(area.center);

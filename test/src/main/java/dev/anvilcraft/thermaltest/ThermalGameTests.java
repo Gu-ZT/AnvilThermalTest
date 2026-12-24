@@ -46,6 +46,9 @@ final class ThermalGameTests {
         });
     }
 
+    /// 验证加热器可将钨块升温至高温态，停机后自然冷却回普通态。
+    ///
+    /// @param test GameTest 辅助上下文
     public static void heaterPromotesAndCools(GameTestHelper test) {
         BlockPos heater = new BlockPos(4, 2, 4);
         BlockPos target = heater.above();
@@ -64,6 +67,9 @@ final class ThermalGameTests {
         });
     }
 
+    /// 验证定日镜按强度档位将焦点钨块加热至炽热态。
+    ///
+    /// @param test GameTest 辅助上下文
     public static void heliostatPromotesByStrength(GameTestHelper test) {
         BlockPos heliostat = new BlockPos(4, 1, 4);
         BlockPos target = heliostat.above(3);
@@ -78,6 +84,9 @@ final class ThermalGameTests {
         });
     }
 
+    /// 验证自定义蓝热温阶在焦点加热、衰减加热、集热功率读取与停机冷却中的表现。
+    ///
+    /// @param test GameTest 辅助上下文
     public static void customTierHeatsAndCools(GameTestHelper test) {
         BlockPos heliostat = new BlockPos(4, 1, 4);
         BlockPos focus = heliostat.above(3);
@@ -103,6 +112,9 @@ final class ThermalGameTests {
             .thenSucceed();
     }
 
+    /// 验证集热器在岩浆块转化为下界岩当轮仍输出热量，下一轮转为空载。
+    ///
+    /// @param test GameTest 辅助上下文
     public static void collectorConsumesSources(GameTestHelper test) {
         BlockPos collector = new BlockPos(4, 2, 4);
         BlockPos magma = collector.north(2);
@@ -117,6 +129,9 @@ final class ThermalGameTests {
             .thenSucceed();
     }
 
+    /// 验证工作范围重叠的两个集热器均进入停机状态。
+    ///
+    /// @param test GameTest 辅助上下文
     public static void collectorOverlapBlocksBoth(GameTestHelper test) {
         BlockPos first = new BlockPos(4, 2, 4);
         BlockPos second = first.east(4);
@@ -129,6 +144,9 @@ final class ThermalGameTests {
         });
     }
 
+    /// 验证高温金属方块实体的剩余储热时间可经由存档序列化与反序列化恢复。
+    ///
+    /// @param test GameTest 辅助上下文
     public static void hotMetalSavesDuration(GameTestHelper test) {
         BlockPos target = new BlockPos(4, 2, 4);
         test.setBlock(target, AnvilThermalTest.HEATED_TUNGSTEN.get());

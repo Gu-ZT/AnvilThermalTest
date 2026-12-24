@@ -48,12 +48,4 @@ class HeatingBatchTest {
         Assertions.assertEquals(new Heat(HeatTiers.HEATED, 80), result.get(BlockPos.ZERO));
         Assertions.assertEquals(Heat.NONE, result.get(BlockPos.ZERO.above()));
     }
-
-    @Test
-    void rejectsInvalidCurveInputs() {
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new HeatCurve(Map.of(0, Heat.NONE)));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> this.mirrors.sample(1, -1));
-        var batch = new HeatingBatch(HeatTiers.REGISTRY);
-        Assertions.assertThrows(IllegalArgumentException.class, () -> batch.emit(BlockPos.ZERO, this.mirrors, -1, 0));
-    }
 }

@@ -59,10 +59,10 @@ final class LabRules {
         HOT_METALS.forEach((tier, properties) -> rules.registerSource(HeatSource.constant(
             state -> state.getBlock() instanceof HotMetalBlock hot && hot.tier() == tier, properties.power()
         )));
-        rules.registerSource(new HeatSource(state -> state.is(Blocks.MAGMA_BLOCK), 2, 40, _ -> Blocks.NETHERRACK.defaultBlockState()));
+        rules.registerSource(new HeatSource(state -> state.is(Blocks.MAGMA_BLOCK), 2, 40, state -> Blocks.NETHERRACK.defaultBlockState()));
         rules.registerSource(new HeatSource(CampfireBlock::isLitCampfire, 4, 40, state -> state.setValue(CampfireBlock.LIT, false)));
         rules.registerSource(new HeatSource(state -> state.getFluidState().isSourceOfType(Fluids.LAVA), 4, 40,
-            _ -> Blocks.OBSIDIAN.defaultBlockState()));
+            state -> Blocks.OBSIDIAN.defaultBlockState()));
         return rules;
     }
 }

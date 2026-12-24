@@ -16,7 +16,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 /// 定日镜模拟器把不同数量的镜子集中在同一焦点，便于在小场地中观察强度阈值和垂直衰减。
 final class MachineEntity extends BlockEntity {
     static final int CAPACITY = 8192;
-    // 保留已有存档中第 4 号档位的停机含义，新增的蓝热档位追加到末尾。
+    // 索引 4 为停机档位，索引 5 为蓝热档位，以兼容已有存档中的档位编号。
     private static final int[] MIRRORS = {4, 12, 32, 64, 0, 128};
     private int mode;
     private HeatOutput output = HeatOutput.IDLE;

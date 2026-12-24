@@ -16,9 +16,15 @@ import net.minecraft.world.entity.player.Player;
 import org.jspecify.annotations.NullMarked;
 
 /// 探针读取的服务端快照，分别携带温度、剩余时间、集热冲突标志和功率。
+///
+/// @param tier 当前温阶
+/// @param ticks 剩余储热游戏刻数
+/// @param output 集热器冲突标志与输出功率
 @NullMarked
 public record ProbePacket(HeatTier tier, int ticks, BoolAndInt output) implements IClientboundPacket {
+    /// 探针网络包类型标识。
     public static final Type<ProbePacket> TYPE = IPacket.type(Identifier.fromNamespaceAndPath(AnvilThermalTest.ID, "probe"));
+    /// 探针网络包流编解码器。
     public static final StreamCodec<ByteBuf, ProbePacket> STREAM_CODEC = StreamCodec.composite(
         HeatTiers.REGISTRY.streamCodec(), ProbePacket::tier,
         ByteBufCodecs.VAR_INT, ProbePacket::ticks,

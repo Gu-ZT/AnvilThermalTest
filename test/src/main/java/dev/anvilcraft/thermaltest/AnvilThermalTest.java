@@ -27,6 +27,7 @@ import java.util.function.Supplier;
 /// 在测试模组中绑定方块、铁砧库与维度生命周期，热能库不依赖此入口。
 @Mod(AnvilThermalTest.ID)
 public final class AnvilThermalTest {
+    /// 模组命名空间标识。
     public static final String ID = "anvilthermaltest";
     private static final Registrum REGISTRUM = Registrum.create(ID).defaultCreativeTab(CreativeModeTabs.REDSTONE_BLOCKS);
     static final HeatTier BLUE_HOT = HeatTiers.REGISTRY.register(id("blue_hot"), 450);
@@ -55,7 +56,9 @@ public final class AnvilThermalTest {
     static final AttachmentEntry<ThermalCycle> CYCLE = REGISTRUM.attachment("cycle", () -> new ThermalCycle(RULES.get())).register();
     static final ItemEntry<ThermalProbe> PROBE = REGISTRUM.item("thermal_probe", ThermalProbe::new).register();
 
-    /// 只在服务端维度刻结束时消费本轮设备输入。
+    /// 注册模组生命周期事件、网络包、维度结算监听与 GameTest。
+    ///
+    /// @param bus 模组事件总线
     public AnvilThermalTest(IEventBus bus) {
         bus.addListener((FMLLoadCompleteEvent event) -> event.enqueueWork(HeatTiers.REGISTRY::freeze));
         bus.addListener((RegisterPayloadHandlersEvent event) -> NetworkRegistrar.register(event.registrar("2"), ID));

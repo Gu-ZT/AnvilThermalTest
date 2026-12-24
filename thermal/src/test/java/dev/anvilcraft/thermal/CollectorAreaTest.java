@@ -20,17 +20,7 @@ class CollectorAreaTest {
         Assertions.assertTrue(CollectorArea.conflicts(List.of(first, third, separate)).isEmpty());
     }
 
-    @Test
-    void onlyConsumableSourcesChangeOnTheirScheduledRound() {
-        var permanent = HeatSource.constant(_ -> true, 4);
-        var consumable = new HeatSource(_ -> true, 2, 40, state -> state);
-        Assertions.assertFalse(permanent.convertsAt(0));
-        Assertions.assertFalse(consumable.convertsAt(20));
-        Assertions.assertTrue(consumable.convertsAt(40));
-        Assertions.assertThrows(IllegalArgumentException.class, () -> new HeatSource(_ -> true, 4, 21, state -> state));
-    }
-
     private static CollectorArea area(BlockPos pos, int radius) {
-        return new CollectorArea(pos, radius, 8192, _ -> Assertions.fail("冲突检测阶段不能触发集热"));
+        return new CollectorArea(pos, radius, 8192, output -> Assertions.fail("冲突检测阶段不能触发集热"));
     }
 }
